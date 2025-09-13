@@ -16,8 +16,8 @@ interface CommentWithDetails extends Comment {
 
 interface CommentPanelProps {
   comments: CommentWithDetails[];
-  onSubmitComment: (comment: InsertComment) => void;
-  onApproveComment?: (commentId: string) => void;
+  onSubmitComment: (comment: InsertComment) => Promise<void>;
+  onApproveComment?: (commentId: string) => Promise<void>;
   isAdmin?: boolean;
   currentCompanyId?: string;
 }
@@ -45,15 +45,21 @@ export default function CommentPanel({
       await onSubmitComment(data);
       form.reset();
       console.log('Comment submitted:', data);
+    } catch (error) {
+      console.error('Failed to submit comment:', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleApprove = (commentId: string) => {
+  const handleApprove = async (commentId: string) => {
     if (onApproveComment) {
-      onApproveComment(commentId);
-      console.log('Comment approved:', commentId);
+      try {
+        await onApproveComment(commentId);
+        console.log('Comment approved:', commentId);
+      } catch (error) {
+        console.error('Failed to approve comment:', error);
+      }
     }
   };
 

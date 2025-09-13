@@ -104,7 +104,7 @@ export default function BenchmarkChart({ userCompany, competitors }: BenchmarkCh
                   y={averages.revenue} 
                   stroke="hsl(var(--muted-foreground))" 
                   strokeDasharray="5 5"
-                  label={{ value: `Avg: $${averages.revenue.toFixed(1)}M`, position: "topRight" }}
+                  label={{ value: `Avg: $${averages.revenue.toFixed(1)}M`, position: "top" }}
                 />
                 <Bar 
                   dataKey="revenue" 
@@ -156,7 +156,7 @@ export default function BenchmarkChart({ userCompany, competitors }: BenchmarkCh
                   y={averages.ebit} 
                   stroke="hsl(var(--muted-foreground))" 
                   strokeDasharray="5 5"
-                  label={{ value: `Avg: $${averages.ebit.toFixed(1)}M`, position: "topRight" }}
+                  label={{ value: `Avg: $${averages.ebit.toFixed(1)}M`, position: "top" }}
                 />
                 <Bar 
                   dataKey="ebit" 

@@ -4,11 +4,12 @@ import CompanyForm from "./CompanyForm";
 import BenchmarkChart from "./BenchmarkChart";
 import CommentPanel from "./CommentPanel";
 import AppHeader from "./AppHeader";
+import { api, ApiError } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle, AlertTriangle } from "lucide-react";
 
 interface CompanyData {
   name: string;
@@ -30,102 +31,137 @@ export default function Dashboard() {
   const [currentStep, setCurrentStep] = useState<'form' | 'results'>('form');
   const [isAdmin, setIsAdmin] = useState(false);
   const [userCompany, setUserCompany] = useState<CompanyData | null>(null);
+  const [currentCompanyId, setCurrentCompanyId] = useState<string | null>(null);
   const [comments, setComments] = useState<CommentWithDetails[]>([]);
+  const [competitors, setCompetitors] = useState<CompanyData[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingCompetitors, setIsLoadingCompetitors] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // todo: remove mock functionality
-  const mockCompetitors: CompanyData[] = [
-    { name: "DMG Mori", revenue: 2890.0, ebit: 145.2 },
-    { name: "Okuma Corp", revenue: 1450.6, ebit: 98.7 },
-    { name: "Yamazaki Mazak", revenue: 3200.8, ebit: 210.5 },
-    { name: "FANUC Corp", revenue: 6150.3, ebit: 985.1 }
-  ];
 
-  // todo: remove mock functionality
-  const mockComments: CommentWithDetails[] = [
-    {
-      id: "1",
-      companyId: "comp-1",
-      text: "Great insights on the revenue comparison. It's interesting to see how our smaller company compares to industry giants.",
-      approved: true,
-      createdAt: new Date('2024-01-15'),
-      companyName: "Precision Tech Solutions"
-    },
-    {
-      id: "2", 
-      companyId: "comp-2",
-      text: "The EBIT margins show there's significant room for improvement in operational efficiency.",
-      approved: true,
-      createdAt: new Date('2024-01-14'),
-      companyName: "Advanced Manufacturing Co"
-    },
-    {
-      id: "3",
-      companyId: "comp-3", 
-      text: "This benchmark data will be really helpful for our strategic planning session next month.",
-      approved: false,
-      createdAt: new Date('2024-01-13'),
-      companyName: "MicroPrecision Ltd"
-    }
-  ];
 
   useEffect(() => {
-    // todo: remove mock functionality
-    setComments(mockComments);
+    loadInitialData();
   }, []);
+
+  const loadInitialData = async () => {
+    await Promise.all([
+      loadCompetitors(),
+      loadComments()
+    ]);
+  };
+
+  const loadCompetitors = async () => {
+    setIsLoadingCompetitors(true);
+    try {
+      const response = await api.getCompetitors();
+      if (response.success) {
+        setCompetitors(response.competitors.map(comp => ({
+          name: comp.name,
+          revenue: comp.revenue,
+          ebit: comp.ebit
+        })));
+      }
+    } catch (error) {
+      console.error('Failed to load competitors:', error);
+      setError(error instanceof ApiError ? error.message : 'Failed to load competitor data');
+    } finally {
+      setIsLoadingCompetitors(false);
+    }
+  };
+
+  const loadComments = async () => {
+    try {
+      const response = await api.getComments();
+      if (response.success) {
+        setComments(response.comments.map(comment => ({
+          ...comment,
+          createdAt: new Date(comment.createdAt)
+        })));
+      }
+    } catch (error) {
+      console.error('Failed to load comments:', error);
+    }
+  };
 
   const handleCompanySubmit = async (data: InsertCompany) => {
     setIsSubmitting(true);
+    setError(null);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const response = await api.submitCompany(data);
       
-      const company: CompanyData = {
-        name: data.companyName,
-        revenue: parseFloat(data.revenue),
-        ebit: parseFloat(data.ebit),
-        isUserCompany: true
-      };
-      
-      setUserCompany(company);
-      setCurrentStep('results');
-      console.log('Company data submitted successfully:', company);
+      if (response.success) {
+        const company: CompanyData = {
+          name: data.companyName,
+          revenue: parseFloat(data.revenue),
+          ebit: parseFloat(data.ebit),
+          isUserCompany: true
+        };
+        
+        setUserCompany(company);
+        setCurrentCompanyId(response.company.id);
+        setCurrentStep('results');
+        
+        // Load competitor data if not already loaded
+        if (competitors.length === 0) {
+          await loadCompetitors();
+        }
+        
+        console.log('Company data submitted successfully:', company);
+      }
     } catch (error) {
       console.error('Error submitting company data:', error);
+      setError(error instanceof ApiError ? error.message : 'Failed to submit company data');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleCommentSubmit = (comment: InsertComment) => {
-    const newComment: CommentWithDetails = {
-      id: `comment-${Date.now()}`,
-      companyId: comment.companyId || null,
-      text: comment.text,
-      approved: false,
-      createdAt: new Date(),
-      companyName: userCompany?.name
-    };
-    
-    setComments(prev => [newComment, ...prev]);
-    console.log('New comment added:', newComment);
+  const handleCommentSubmit = async (comment: InsertComment) => {
+    try {
+      const response = await api.submitComment(comment);
+      
+      if (response.success) {
+        const newComment: CommentWithDetails = {
+          ...response.comment,
+          createdAt: new Date(response.comment.createdAt),
+          companyName: userCompany?.name
+        };
+        
+        setComments(prev => [newComment, ...prev]);
+        console.log('New comment added:', newComment);
+      }
+    } catch (error) {
+      console.error('Failed to submit comment:', error);
+      setError(error instanceof ApiError ? error.message : 'Failed to submit comment');
+    }
   };
 
-  const handleApproveComment = (commentId: string) => {
-    setComments(prev => 
-      prev.map(comment => 
-        comment.id === commentId 
-          ? { ...comment, approved: true }
-          : comment
-      )
-    );
-    console.log('Comment approved:', commentId);
+  const handleApproveComment = async (commentId: string) => {
+    try {
+      const response = await api.approveComment(commentId);
+      
+      if (response.success) {
+        setComments(prev => 
+          prev.map(comment => 
+            comment.id === commentId 
+              ? { ...comment, approved: true }
+              : comment
+          )
+        );
+        console.log('Comment approved:', commentId);
+      }
+    } catch (error) {
+      console.error('Failed to approve comment:', error);
+      setError(error instanceof ApiError ? error.message : 'Failed to approve comment');
+    }
   };
 
   const handleBackToForm = () => {
     setCurrentStep('form');
     setUserCompany(null);
+    setCurrentCompanyId(null);
     console.log('Navigated back to form');
   };
 
@@ -148,6 +184,14 @@ export default function Dashboard() {
             </div>
 
             <Separator />
+
+            {/* Error Alert */}
+            {error && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
             {/* Company Form */}
             <CompanyForm onSubmit={handleCompanySubmit} isLoading={isSubmitting} />
@@ -190,11 +234,25 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
               {/* Charts Section */}
               <div className="xl:col-span-2">
-                {userCompany && (
+                {isLoadingCompetitors ? (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <div className="text-muted-foreground">Loading competitor data...</div>
+                    </CardContent>
+                  </Card>
+                ) : userCompany && competitors.length > 0 ? (
                   <BenchmarkChart 
                     userCompany={userCompany} 
-                    competitors={mockCompetitors} 
+                    competitors={competitors} 
                   />
+                ) : (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <div className="text-muted-foreground">
+                        {competitors.length === 0 ? 'No competitor data available' : 'Loading charts...'}
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
               </div>
 
@@ -206,7 +264,7 @@ export default function Dashboard() {
                     onSubmitComment={handleCommentSubmit}
                     onApproveComment={handleApproveComment}
                     isAdmin={isAdmin}
-                    currentCompanyId="current-company"
+                    currentCompanyId={currentCompanyId || undefined}
                   />
                 </div>
               </div>

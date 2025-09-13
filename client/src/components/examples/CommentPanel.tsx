@@ -30,11 +30,11 @@ export default function CommentPanelExample() {
     }
   ];
 
-  const handleSubmitComment = (comment: InsertComment) => {
+  const handleSubmitComment = async (comment: InsertComment) => {
     console.log('Comment submitted:', comment);
   };
 
-  const handleApproveComment = (commentId: string) => {
+  const handleApproveComment = async (commentId: string) => {
     console.log('Comment approved:', commentId);
   };
 
