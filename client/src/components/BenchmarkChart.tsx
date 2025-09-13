@@ -85,32 +85,31 @@ export default function BenchmarkChart({ userCompany, competitors }: BenchmarkCh
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                layout="horizontal"
-                margin={{ top: 20, right: 30, left: 80, bottom: 5 }}
+                margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
               >
                 <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
                 <XAxis 
-                  type="number" 
+                  dataKey="name" 
+                  className="text-muted-foreground text-sm"
+                  angle={-45}
+                  textAnchor="end"
+                  height={60}
+                />
+                <YAxis 
                   tickFormatter={(value) => `$${value}M`}
                   className="text-muted-foreground"
                 />
-                <YAxis 
-                  type="category" 
-                  dataKey="name" 
-                  width={70}
-                  className="text-muted-foreground text-sm"
-                />
                 <Tooltip content={<CustomTooltip />} />
                 <ReferenceLine 
-                  x={averages.revenue} 
+                  y={averages.revenue} 
                   stroke="hsl(var(--muted-foreground))" 
                   strokeDasharray="5 5"
-                  label={{ value: `Avg: $${averages.revenue.toFixed(1)}M`, position: "top" }}
+                  label={{ value: `Avg: $${averages.revenue.toFixed(1)}M`, position: "topRight" }}
                 />
                 <Bar 
                   dataKey="revenue" 
                   fill="hsl(var(--chart-1))"
-                  radius={[0, 4, 4, 0]}
+                  radius={[4, 4, 0, 0]}
                   shape={(props: any) => {
                     const fill = props.payload?.isUserCompany ? "hsl(var(--chart-2))" : "hsl(var(--chart-1))";
                     return <rect {...props} fill={fill} />;
@@ -138,32 +137,31 @@ export default function BenchmarkChart({ userCompany, competitors }: BenchmarkCh
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                layout="horizontal"
-                margin={{ top: 20, right: 30, left: 80, bottom: 5 }}
+                margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
               >
                 <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
                 <XAxis 
-                  type="number" 
+                  dataKey="name" 
+                  className="text-muted-foreground text-sm"
+                  angle={-45}
+                  textAnchor="end"
+                  height={60}
+                />
+                <YAxis 
                   tickFormatter={(value) => `$${value}M`}
                   className="text-muted-foreground"
                 />
-                <YAxis 
-                  type="category" 
-                  dataKey="name" 
-                  width={70}
-                  className="text-muted-foreground text-sm"
-                />
                 <Tooltip content={<CustomTooltip />} />
                 <ReferenceLine 
-                  x={averages.ebit} 
+                  y={averages.ebit} 
                   stroke="hsl(var(--muted-foreground))" 
                   strokeDasharray="5 5"
-                  label={{ value: `Avg: $${averages.ebit.toFixed(1)}M`, position: "top" }}
+                  label={{ value: `Avg: $${averages.ebit.toFixed(1)}M`, position: "topRight" }}
                 />
                 <Bar 
                   dataKey="ebit" 
                   fill="hsl(var(--chart-1))"
-                  radius={[0, 4, 4, 0]}
+                  radius={[4, 4, 0, 0]}
                   shape={(props: any) => {
                     const fill = props.payload?.isUserCompany ? "hsl(var(--chart-2))" : "hsl(var(--chart-1))";
                     return <rect {...props} fill={fill} />;

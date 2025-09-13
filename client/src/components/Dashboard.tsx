@@ -101,7 +101,7 @@ export default function Dashboard() {
   const handleCommentSubmit = (comment: InsertComment) => {
     const newComment: CommentWithDetails = {
       id: `comment-${Date.now()}`,
-      companyId: comment.companyId,
+      companyId: comment.companyId || null,
       text: comment.text,
       approved: false,
       createdAt: new Date(),
